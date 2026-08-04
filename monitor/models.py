@@ -1,4 +1,6 @@
 from datetime import datetime
+from decimal import Decimal
+from enum import Enum
 
 from sqlalchemy import ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, registry, relationship
@@ -6,9 +8,15 @@ from sqlalchemy.orm import Mapped, mapped_column, registry, relationship
 table_registry = registry()
 
 
+class FuelType(Enum):
+    gasolina = 'Gasolina'
+    etanol = 'Etanol'
+    diesel = 'Diesel'
+
+
 @table_registry.mapped_as_dataclass
 class FuelRegistration:
-    __tablename__ = 'fuel_registration'
+    __tablename__ = 'fuel_registrations'
     
     id: Mapped[int] = mapped_column(init=False, primary_key=True)
     gs_id: Mapped[int] = mapped_column(ForeignKey('gas_stations.id'))
@@ -19,7 +27,11 @@ class FuelRegistration:
     gas_station: Mapped['GasStation'] = relationship(
         init=False,
         foreign_keys=[gs_id],
-        back_populates='gas_station'
+        back_populates='history'
+    )
+    fuels: Mapped[list['FuelPrice']] = relationship(
+        init=False,
+        back_populates='registration'
     )
     
 
@@ -32,6 +44,20 @@ class GasStation:
 
     history: Mapped[list[FuelRegistration]] = relationship(
         init=False,
-        foreign_keys=[FuelRegistration.id],
-        back_populates='history'
+        back_populates='gas_station'
+    )
+
+
+@table_registry.mapped_as_dataclass
+class FuelPrice:
+    __tablename__ = 'fuel_prices'
+
+    id: Mapped[int] = mapped_column(init=False, primary_key=True)
+    registration_id: Mapped[int] = mapped_column(ForeignKey('fuel_registrations.id'))
+    fuel: Mapped[FuelType]
+    price: Mapped[Decimal]
+
+    registration: Mapped['FuelRegistration'] = relationship(
+        init=False,
+        back_populates='fuels'
     )
