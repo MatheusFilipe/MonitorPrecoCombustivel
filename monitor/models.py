@@ -17,7 +17,7 @@ class FuelType(Enum):
 @table_registry.mapped_as_dataclass
 class FuelRegistration:
     __tablename__ = 'fuel_registrations'
-    
+
     id: Mapped[int] = mapped_column(init=False, primary_key=True)
     gs_id: Mapped[int] = mapped_column(ForeignKey('gas_stations.id'))
     registration_time: Mapped[datetime] = mapped_column(
@@ -25,15 +25,12 @@ class FuelRegistration:
     )
 
     gas_station: Mapped['GasStation'] = relationship(
-        init=False,
-        foreign_keys=[gs_id],
-        back_populates='history'
+        init=False, foreign_keys=[gs_id], back_populates='history'
     )
     fuels: Mapped[list['FuelPrice']] = relationship(
-        init=False,
-        back_populates='registration'
+        init=False, back_populates='registration'
     )
-    
+
 
 @table_registry.mapped_as_dataclass
 class GasStation:
@@ -43,8 +40,7 @@ class GasStation:
     address: Mapped[str]
 
     history: Mapped[list[FuelRegistration]] = relationship(
-        init=False,
-        back_populates='gas_station'
+        init=False, back_populates='gas_station'
     )
 
 
@@ -53,11 +49,12 @@ class FuelPrice:
     __tablename__ = 'fuel_prices'
 
     id: Mapped[int] = mapped_column(init=False, primary_key=True)
-    registration_id: Mapped[int] = mapped_column(ForeignKey('fuel_registrations.id'))
+    registration_id: Mapped[int] = mapped_column(
+        ForeignKey('fuel_registrations.id')
+    )
     fuel: Mapped[FuelType]
     price: Mapped[Decimal]
 
     registration: Mapped['FuelRegistration'] = relationship(
-        init=False,
-        back_populates='fuels'
+        init=False, back_populates='fuels'
     )
