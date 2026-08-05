@@ -37,6 +37,7 @@ class GasStation:
     __tablename__ = 'gas_stations'
 
     id: Mapped[int] = mapped_column(init=False, primary_key=True)
+    name: Mapped[str]
     address: Mapped[str]
 
     history: Mapped[list[FuelRegistration]] = relationship(

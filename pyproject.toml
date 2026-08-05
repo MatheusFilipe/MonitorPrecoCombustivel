@@ -63,3 +63,10 @@ test.sequence = [
 
 [tool.poetry.requires-plugins]  
 poethepoet = { version = "~0.48.0", extras = ["poetry_plugin"]}
+
+
+[tool.coverage.run]
+omit = [
+    "./monitor/database.py",
+    "./monitor/settings.py"
+]
