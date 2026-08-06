@@ -52,9 +52,7 @@ def test_update_gas_station(session, gas_station):
 
 
 def test_update_gas_station_not_found(session):
-    with pytest.raises(
-        GasStationNotFoundError, match='Posto não encontrado.'
-    ):
+    with pytest.raises(GasStationNotFoundError, match='Posto não encontrado.'):
         update_gas_station(session, 67, 'Teste', 'Teste')
 
 
@@ -65,7 +63,5 @@ def test_delete_gas_station(session, gas_station):
 
 
 def test_delete_gas_station_not_found(session):
-    with pytest.raises(
-        GasStationNotFoundError, match='Posto não encontrado.'
-    ):
+    with pytest.raises(GasStationNotFoundError, match='Posto não encontrado.'):
         delete_gas_station(session, 67)

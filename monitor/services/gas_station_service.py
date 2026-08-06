@@ -12,9 +12,11 @@ class GasStationNotFoundError(Exception):
 
 
 def register_gas_station(session, name, address):
-    if session.scalar(select(GasStation).where(
-        GasStation.name == name, GasStation.address == address
-    )):
+    if session.scalar(
+        select(GasStation).where(
+            GasStation.name == name, GasStation.address == address
+        )
+    ):
         raise GasStationAlreadyExistsError('Posto já cadastrado.')
 
     gs = GasStation(name=name, address=address)
