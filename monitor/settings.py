@@ -7,3 +7,4 @@ class Settings(BaseSettings):
     )
 
     DATABASE_URL: str
+    TELEGRAM_TOKEN: str
