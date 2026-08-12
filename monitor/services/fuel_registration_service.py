@@ -1,10 +1,11 @@
 from sqlalchemy import select
 
-from monitor.models import FuelPrice, FuelRegistration
+from monitor.models import FuelPrice, FuelRegistration, GasStation
 
 
-def register_fuel(session, gs_id, fuels_prices):
-    reg = FuelRegistration(gs_id=gs_id)
+def register_fuel(session, gs_name, fuels_prices):
+    gs = session.scalar(select(GasStation).where(GasStation.name == gs_name))
+    reg = FuelRegistration(gs_id=gs.id)
     session.add(reg)
     session.commit()
     session.refresh(reg)
