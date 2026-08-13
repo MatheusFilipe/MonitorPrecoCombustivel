@@ -9,6 +9,8 @@ from monitor.telegram.forms_model import FuelRegistration
 
 fuel_data = {}
 fuel_registrations = {}
+gas_stations = set()
+fuels = set()
 
 
 @bot.message_handler(commands=['start'])
@@ -49,25 +51,15 @@ def choose_action(call):
                 ].price
             })
             choose_another_fuel(call.message)
-            print(fuel_registrations)
 
         case 'cancel_fuel_registration':
             fuel_data.clear()
-
             bot.send_message(call.message.chat.id, 'Registro cancelado.')
 
+            choose_another_fuel(call.message)
+
         case 'choose_another_fuel':
-            markup = types.ReplyKeyboardMarkup()
-
-            for fuel in FuelType:
-                markup.add(types.KeyboardButton(fuel.value))
-
-            msg = bot.send_message(
-                call.message.chat.id,
-                'Selecione o combustível:',
-                reply_markup=markup,
-            )
-            bot.register_next_step_handler(msg, register_price)
+            _select_fuel(call.message)
 
         case 'register_fuel_database':
             register_fuel_database(call.message)
@@ -78,6 +70,7 @@ def choose_gas_station(message):
 
     with get_session() as session:
         for gs in list_gas_stations(session):
+            gas_stations.add(gs.name)
             markup.add(types.KeyboardButton(gs.name))
 
     msg = bot.send_message(
@@ -88,12 +81,11 @@ def choose_gas_station(message):
     bot.register_next_step_handler(msg, select_fuel)
 
 
-def select_fuel(message):
-    fuel_data[message.chat.id] = FuelRegistration(gas_station=message.text)
-
+def _select_fuel(message):
     markup = types.ReplyKeyboardMarkup()
 
     for fuel in FuelType:
+        fuels.add(fuel.value)
         markup.add(types.KeyboardButton(fuel.value))
 
     msg = bot.send_message(
@@ -102,9 +94,19 @@ def select_fuel(message):
     bot.register_next_step_handler(msg, register_price)
 
 
-def register_price(message):
-    fuel_data[message.chat.id].fuel = message.text.lower()
+def select_fuel(message):
+    if message.text not in gas_stations:
+        bot.send_message(
+            message.chat.id, 'Por favor, selecione um posto válido!'
+        )
+        choose_gas_station(message)
 
+    else:
+        fuel_data[message.chat.id] = FuelRegistration(gas_station=message.text)
+        _select_fuel(message)
+
+
+def _register_price(message):
     msg = bot.send_message(
         message.chat.id,
         """Qual o valor do combustível selecionado?
@@ -113,26 +115,47 @@ def register_price(message):
     bot.register_next_step_handler(msg, confirm_fuel_registration)
 
 
+def register_price(message):
+    if message.text not in fuels:
+        bot.send_message(
+            message.chat.id, 'Por favor, selecione um combustível válido!'
+        )
+        _select_fuel(message)
+
+    else:
+        fuel_data[message.chat.id].fuel = message.text.lower()
+        _register_price(message)
+
+
 def confirm_fuel_registration(message):
-    fuel_data[message.chat.id].price = float(message.text)
-    text = (
-        f'{fuel_data[message.chat.id].gas_station}: '
-        f'{fuel_data[message.chat.id].fuel} '
-        f'a R${fuel_data[message.chat.id].price:.2f}\n'
-        'Você confirma esse registro?'
-    )
+    try:
+        fuel_data[message.chat.id].price = float(message.text)
 
-    markup = types.InlineKeyboardMarkup()
-    markup.add(
-        types.InlineKeyboardButton(
-            'Confirmar', callback_data='confirm_fuel_registration'
-        ),
-        types.InlineKeyboardButton(
-            'Cancelar', callback_data='cancel_fuel_registration'
-        ),
-    )
+    except ValueError:
+        bot.send_message(
+            message.chat.id, 'Por favor, insira o valor no formato exigido!'
+        )
+        _register_price(message)
 
-    bot.send_message(message.chat.id, text, reply_markup=markup)
+    else:
+        text = (
+            f'{fuel_data[message.chat.id].gas_station}: '
+            f'{fuel_data[message.chat.id].fuel} '
+            f'a R${fuel_data[message.chat.id].price:.2f}\n'
+            'Você confirma esse registro?'
+        )
+
+        markup = types.InlineKeyboardMarkup()
+        markup.add(
+            types.InlineKeyboardButton(
+                'Confirmar', callback_data='confirm_fuel_registration'
+            ),
+            types.InlineKeyboardButton(
+                'Cancelar', callback_data='cancel_fuel_registration'
+            ),
+        )
+
+        bot.send_message(message.chat.id, text, reply_markup=markup)
 
 
 def choose_another_fuel(message):
@@ -153,16 +176,22 @@ def choose_another_fuel(message):
 
 
 def register_fuel_database(message):
-    gas_station = next(iter(fuel_registrations))
-    fuels_prices = []
-    for reg in fuel_registrations[gas_station]:
-        for fuel, price in reg.items():
-            fuels_prices.append({'fuel': fuel, 'price': price})
+    if fuel_registrations == {}:
+        bot.send_message(
+            message.chat.id, 'Nenhum registro foi criado.'
+        )
 
-    with get_session() as session:
-        register_fuel(session, gas_station, fuels_prices)
+    else:
+        gas_station = next(iter(fuel_registrations))
+        fuels_prices = []
+        for reg in fuel_registrations[gas_station]:
+            for fuel, price in reg.items():
+                fuels_prices.append({'fuel': fuel, 'price': price})
 
-    bot.send_message(message.chat.id, 'Registro criado com sucesso!')
+        with get_session() as session:
+            register_fuel(session, gas_station, fuels_prices)
 
-    fuel_data.clear()
-    fuel_registrations.clear()
+        bot.send_message(message.chat.id, 'Registro criado com sucesso!')
+
+        fuel_data.clear()
+        fuel_registrations.clear()
